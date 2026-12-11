@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lark Player</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#000;color:white;
+ font-family:Arial,sans-serif;
+ padding:22px 18px 35px;
+}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold}
+.logo span{color:#a855f7}
+button{cursor:pointer;color:white;border:0}
+.topbtn{background:#171717;padding:12px;border-radius:12px}
+h2{font-size:23px;margin-top:35px}
+.tabs{display:flex;gap:25px;color:#888;margin:25px 0}
+.tabs b{color:#fff;border-bottom:2px solid #a855f7;padding-bottom:9px}
+.hero{
+ background:linear-gradient(145deg,#24103b,#101010);
+ border-radius:22px;padding:22px;margin-top:25px;
+ text-align:center;
+}
+.cover{
+ width:190px;height:190px;margin:5px auto 20px;
+ border-radius:22px;
+ background:linear-gradient(135deg,#6d28d9,#111,#a855f7);
+ display:flex;align-items:center;justify-content:center;
+ font-size:75px;
+ box-shadow:0 0 35px #6d28d955;
+}
+#songName{font-size:19px;font-weight:bold}
+#artist{color:#999;margin-top:8px}
+.controls{display:flex;align-items:center;justify-content:center;gap:30px;margin:22px}
+.play{
+ background:#a855f7;width:60px;height:60px;
+ border-radius:50%;font-size:25px;
+}
+.secondary{background:none;font-size:24px}
+.progress{width:100%;accent-color:#a855f7}
+.times{display:flex;justify-content:space-between;color:#888;font-size:12px}
+.add{
+ width:100%;padding:16px;border-radius:15px;
+ background:#a855f7;font-size:16px;font-weight:bold;
+ margin:20px 0;
+}
+.song{
+ display:flex;align-items:center;gap:13px;
+ padding:13px 5px;border-bottom:1px solid #202020;
+}
+.songcover{
+ width:48px;height:48px;border-radius:12px;
+ background:#21152d;display:grid;place-items:center;font-size:23px;
+}
+.songinfo{flex:1;min-width:0}
+.songinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.songinfo small{color:#888}
+.song button{background:none;font-size:20px}
+footer{
+ position:fixed;bottom:0;left:0;width:100%;
+ background:#101010;border-top:1px solid #292929;
+ display:flex;justify-content:space-around;padding:17px;
+ color:#aaa;
+}
+footer b{color:#c084fc}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">♫ Lark<span>Player</span></div>
+ <button class="topbtn" onclick="document.getElementById('files').click()">＋</button>
+</header>
+
+<h2>Sua música. Seu estilo.</h2>
+<div class="tabs"><b>Músicas</b><span>Álbuns</span><span>Playlists</span></div>
+
+<div class="hero">
+ <div class="cover">♫</div>
+ <div id="songName">Nenhuma música</div>
+ <div id="artist">Escolha uma música do celular</div>
+ <br>
+ <input type="range" class="progress" id="progress" value="0" min="0" max="100">
+ <div class="times"><span id="current">0:00</span><span id="duration">0:00</span></div>
+ <div class="controls">
+  <button class="secondary" onclick="previous()">⏮</button>
+  <button class="play" id="play" onclick="toggle()">▶</button>
+  <button class="secondary" onclick="next()">⏭</button>
+ </div>
+</div>
+
+<input type="file" id="files" accept="audio/*" multiple>
+<button class="add" onclick="document.getElementById('files').click()">＋ Adicionar músicas do celular</button>
+
+<h2>Sua biblioteca</h2>
+<div id="library">
+ <p style="color:#777">Suas músicas aparecerão aqui.</p>
+</div>
+
+<footer>
+ <span><b>♫</b> Início</span>
+ <span>▤ Biblioteca</span>
+ <span>♡ Favoritos</span>
+</footer>
+
+<audio id="audio"></audio>
+
+<script>
+const audio=document.getElementById('audio');
+const files=document.getElementById('files');
+let songs=[],index=0;
+
+function format(t){
+ if(!isFinite(t))return "0:00";
+ return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+}
+
+files.onchange=e=>{
+ [...e.target.files].forEach(file=>{
+ if(!file.type.startsWith("audio/"))return;
+ songs.push({name:file.name.replace(/\.[^/.]+$/,""),url:URL.createObjectURL(file)});
+ });
+ render();
+ if(songs.length===1)load(0);
+ files.value="";
+};
+
+function render(){
+ const lib=document.getElementById('library');
+ lib.innerHTML="";
+ songs.forEach((s,i)=>{
+ const div=document.createElement('div');
+ div.className="song";
+ const cover=document.createElement('div');
+ cover.className="songcover";
+ cover.textContent="♫";
+ const info=document.createElement('div');
+ info.className="songinfo";
+ const name=document.createElement('b');
+ name.textContent=s.name;
+ const small=document.createElement('small');
+ small.textContent="Arquivo do dispositivo";
+ info.append(name,small);
+ const btn=document.createElement('button');
+ btn.textContent="▶";
+ btn.onclick=()=>load(i);
+ div.append(cover,info,btn);
+ lib.append(div);
+ });
+}
+
+function load(i){
+ index=i;
+ audio.src=songs[index].url;
+ document.getElementById('songName').textContent=songs[index].name;
+ document.getElementById('artist').textContent="Sua biblioteca";
+ audio.play();
+ document.getElementById('play').textContent="Ⅱ";
+}
+
+function toggle(){
+ if(!songs.length){
+ document.getElementById('files').click();return;
+ }
+ if(audio.paused){
+ audio.play();
+ document.getElementById('play').textContent="Ⅱ";
+ }else{
+ audio.pause();
+ document.getElementById('play').textContent="▶";
+ }
+}
+
+function next(){
+ if(!songs.length)return;
+ load((index+1)%songs.length);
+}
+
+function previous(){
+ if(!songs.length)return;
+ load((index-1+songs.length)%songs.length);
+}
+
+audio.ontimeupdate=()=>{
+ document.getElementById('progress').value=
+ audio.duration?(audio.currentTime/audio.duration)*100:0;
+ document.getElementById('current').textContent=format(audio.currentTime);
+ document.getElementById('duration').textContent=format(audio.duration);
+};
+
+document.getElementById('progress').oninput=e=>{
+ if(audio.duration)audio.currentTime=(e.target.value/100)*audio.duration;
+};
+
+audio.onended=next;
+</script>
+</body>
+</html>
